@@ -379,6 +379,11 @@ export function withDefaults(character: Character): Character {  return {
       typeof character.xp === 'number' && Number.isFinite(character.xp)
         ? Math.max(0, Math.round(character.xp))
         : 0,
+    xpInvertida:
+      typeof character.xpInvertida === 'number' &&
+      Number.isFinite(character.xpInvertida)
+        ? Math.max(0, Math.round(character.xpInvertida))
+        : 0,
     interpretacion: clampNarrador(character.interpretacion),
     heroismo: clampNarrador(character.heroismo),
     publicarEnMesa: character.publicarEnMesa === true,

@@ -1,6 +1,6 @@
 // Mesa activa: personajes publicados en vivo (RTDB) + botón "Actualizar"
 // que importa el personaje a este dispositivo (reemplazo completo).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -9,7 +9,9 @@ import {
   Text,
   View,
 } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import {
+  getNombreMesa,
   getUltimaImportacion,
   guardarPersonajeImportado,
   personajeDesdeSnapshot,
@@ -35,6 +37,34 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
   >([]);
   const [importes, setImportes] = useState<Record<string, number>>({});
   const [conectado, setConectado] = useState(false);
+  const [copiado, setCopiado] = useState(false);
+  const copiadoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mounted = useRef(true);
+
+  const copiarCodigo = () => {
+    void Clipboard.setStringAsync(codigo).then(() => {
+      if (!mounted.current) return;
+      if (copiadoTimer.current) clearTimeout(copiadoTimer.current);
+      setCopiado(true);
+      copiadoTimer.current = setTimeout(() => {
+        if (mounted.current) setCopiado(false);
+      }, 1800);
+    });
+  };
+
+  useEffect(() => {
+    return () => {
+      mounted.current = false;
+      if (copiadoTimer.current) clearTimeout(copiadoTimer.current);
+    };
+  }, []);
+
+  // El header muestra el nombre de la mesa si el GM le puso uno.
+  useEffect(() => {
+    void getNombreMesa(codigo).then((nombre) => {
+      if (nombre) navigation.setOptions({ title: nombre });
+    });
+  }, [codigo, navigation]);
 
   useEffect(() => {
     let activo = true;
@@ -112,12 +142,24 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <Pressable
+        style={styles.header}
+        onLongPress={copiarCodigo}
+        accessibilityLabel={`Código de mesa ${codigo}`}
+        accessibilityHint="Mantené presionado para copiar el código"
+      >
         <Text style={styles.codigo}>{codigo}</Text>
-        <Text style={styles.estado}>
-          {conectado ? 'Sincronizando en vivo' : 'Sin conexión con la mesa'}
+        {copiado ? (
+          <Text style={styles.copiado}>✓ Código copiado</Text>
+        ) : (
+          <Text style={styles.estado}>
+            {conectado ? 'Sincronizando en vivo' : 'Sin conexión con la mesa'}
+          </Text>
+        )}
+        <Text style={styles.headerHint}>
+          Mantené presionado para copiar el código
         </Text>
-      </View>
+      </Pressable>
       <FlatList
         data={personajes}
         keyExtractor={(item) => item.id}
@@ -211,6 +253,17 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#7d8a9b',
     marginTop: 2,
+  },
+  copiado: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#27ae60',
+    marginTop: 2,
+  },
+  headerHint: {
+    fontSize: 11,
+    color: '#b6bec8',
+    marginTop: 3,
   },
   content: {
     padding: 16,

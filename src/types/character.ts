@@ -322,6 +322,8 @@ export interface Character {
   sheet: CharacterSheetData | null;
   // XP recibida del narrador sin invertir.
   xp: number;
+  // XP ya invertida en mejoras (acumulado histórico; informativo).
+  xpInvertida?: number;
   // Puntos del narrador (0-5), se gastan tras una tirada.
   interpretacion: number;
   heroismo: number;
@@ -506,6 +508,7 @@ export function createEmptyCharacter(): Character {
     sheetRef: null,
     sheet: null,
     xp: 0,
+    xpInvertida: 0,
     interpretacion: 0,
     heroismo: 0,
   };

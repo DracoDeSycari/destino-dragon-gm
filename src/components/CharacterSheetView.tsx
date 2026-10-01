@@ -60,6 +60,18 @@ const RESISTENCIAS: { key: 'fisica' | 'mental' | 'emocional' | 'espiritual'; lab
   { key: 'espiritual', label: 'Espiritual' },
 ];
 
+// El "atributo" de cada resistencia: promedio piso de su pareja,
+// igual que en la página de combate.
+const RESIST_ATTR_PARES: Record<
+  'fisica' | 'mental' | 'emocional' | 'espiritual',
+  [AttributeKey, AttributeKey]
+> = {
+  fisica: ['fuerza', 'destreza'],
+  mental: ['inteligencia', 'percepcion'],
+  emocional: ['carisma', 'coraje'],
+  espiritual: ['voluntad', 'consciencia'],
+};
+
 const COMPENDIO_LISTS: SheetListKey[] = [
   'maniobrasMarciales',
   'maniobrasMisticas',
@@ -208,6 +220,7 @@ export default function CharacterSheetView(props: {
         <View style={styles.xpInfo}>
           <Text style={styles.xpLabel}>Experiencia sin invertir</Text>
           <Text style={styles.xpValue}>{character.xp ?? 0} XP</Text>
+          <Text style={styles.xpInvertida}>Invertida: {character.xpInvertida ?? 0} XP</Text>
         </View>
         <View style={styles.xpActions}>
           <Pressable
@@ -226,18 +239,6 @@ export default function CharacterSheetView(props: {
             accessibilityLabel="Sumar 2 de experiencia"
           >
             <Text style={styles.xpAddText}>+ XP</Text>
-          </Pressable>
-          <Pressable
-            disabled={!props.onEditExperiencia}
-            style={({ pressed }) => [
-              styles.xpInvestButton,
-              !props.onEditExperiencia && styles.xpInvestDisabled,
-              pressed && styles.pressed,
-            ]}
-            onPress={() => props.onEditExperiencia?.()}
-            accessibilityLabel="Invertir experiencia en la ficha"
-          >
-            <Text style={styles.xpInvestText}>Invertir</Text>
           </Pressable>
         </View>
       </View>
@@ -279,19 +280,23 @@ export default function CharacterSheetView(props: {
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Resistencias y Defensa</Text>
         <View style={styles.grid}>
-          {RESISTENCIAS.map((r) => (
-            <View key={r.key} style={styles.gridItem}>
-              <Text style={styles.gridLabel}>{r.label}</Text>
-              <Text style={styles.gridValue}>
-                {sheet.resistenciasTotal[r.key] ?? '—'}
-              </Text>
-              {sheet.resistenciasBase[r.key] !== null && (
-                <Text style={styles.gridHint}>
-                  base {sheet.resistenciasBase[r.key]}
+          {RESISTENCIAS.map((r) => {
+            const [a, b] = RESIST_ATTR_PARES[r.key];
+            return (
+              <View key={r.key} style={styles.gridItem}>
+                <Text style={styles.gridLabel}>{r.label}</Text>
+                <Text style={styles.gridValue}>
+                  {sheet.resistenciasTotal[r.key] ?? '—'}
                 </Text>
-              )}
-            </View>
-          ))}
+                <Text style={styles.gridHint}>
+                  base{' '}
+                  {Math.floor(
+                    (character.attributes[a] + character.attributes[b]) / 2
+                  )}
+                </Text>
+              </View>
+            );
+          })}
           <View style={styles.gridItem}>
             <Text style={styles.gridLabel}>Defensa pasiva</Text>
             <Text style={styles.gridValue}>{sheet.defensaPasiva ?? '—'}</Text>
@@ -645,6 +650,11 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     marginTop: 2,
   },
+  xpInvertida: {
+    fontSize: 12,
+    color: '#7d8a9b',
+    marginTop: 2,
+  },
   xpActions: {
     flexDirection: 'row',
     gap: 8,
@@ -660,21 +670,4 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     fontSize: 13,
   },
-  xpInvestButton: {
-    borderWidth: 1,
-    borderColor: '#ffffff',
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-  },
-  xpInvestDisabled: {
-    borderColor: '#a27ec2',
-  },
-  xpInvestText: {
-    color: '#ffffff',
-    fontWeight: '800',
-    fontSize: 13,
-  },
-
-
 });

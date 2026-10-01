@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CharacterSheetView from '../components/CharacterSheetView';
 import {
   getUltimaImportacion,
@@ -16,6 +17,7 @@ import {
   personajeDesdeSnapshot,
   suscribirPersonajes,
 } from '../utils/mesa';
+import { showAlert } from '../utils/alerts';
 import { Character } from '../types/character';
 import { PersonajeScreenProps } from '../types/navigation';
 
@@ -29,6 +31,7 @@ export default function PersonajeScreen({
   route,
 }: PersonajeScreenProps) {
   const { codigo, characterId } = route.params;
+  const insets = useSafeAreaInsets();
   const [character, setCharacter] = useState<Character | null>(null);
   const [cargando, setCargando] = useState(true);
   const [ultimaImportacion, setUltimaImportacion] = useState<number | null>(
@@ -50,7 +53,9 @@ export default function PersonajeScreen({
       );
       setCargando(false);
       if (character) {
-        navigation.setOptions({ title: character.name });
+        navigation.setOptions({
+          title: `${character.name} · Nivel ${character.level}`,
+        });
       }
     })
       .then((unsub) => {
@@ -80,7 +85,7 @@ export default function PersonajeScreen({
             void guardarPersonajeImportado(character)
               .then(() => setUltimaImportacion(Date.now()))
               .catch(() =>
-                Alert.alert('Error', 'No se pudo guardar el personaje.')
+                showAlert('Error', 'No se pudo guardar el personaje.')
               );
           },
         },
@@ -108,7 +113,12 @@ export default function PersonajeScreen({
   return (
     <View style={styles.container}>
       <CharacterSheetView character={character} />
-      <View style={styles.footer}>
+      <View
+        style={[
+          styles.footer,
+          { paddingBottom: 12 + Math.max(insets.bottom, 8) },
+        ]}
+      >
         <Text style={styles.footerHint}>
           {publicada ? `Publicada ${formatoFecha(publicada)}` : ''}
           {ultimaImportacion

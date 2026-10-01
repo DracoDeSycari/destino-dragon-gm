@@ -21,6 +21,7 @@ const FIREBASE_CONFIG = {
 
 const MESAS_KEY = '@destino_dragon_gm/mesas';
 const IMPORT_KEY = '@destino_dragon_gm/mesas_import';
+const NOMBRES_KEY = '@destino_dragon_gm/mesas_nombres';
 
 // Sin 0/O/1/I/L para evitar confusiones al leerlo en voz alta.
 const CODIGO_ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -137,9 +138,61 @@ export async function crearMesa(): Promise<string> {
 export async function borrarMesa(codigo: string): Promise<void> {
   const mesas = await getMesas();
   await saveMesas(mesas.filter((m) => m !== codigo));
+  const nombres = await getNombresMesas();
+  if (codigo in nombres) {
+    delete nombres[codigo];
+    await AsyncStorage.setItem(NOMBRES_KEY, JSON.stringify(nombres));
+  }
   await withDatabase(async (dbMod, app) => {
     await dbMod.remove(dbRef(dbMod, app, `mesas/${codigo}`));
   });
+}
+
+// --- Nombres de las mesas (los pone el GM; los lee combat) ---
+
+// Mapa local codigo → nombre (copia de conveniencia de la RTDB).
+export async function getNombresMesas(): Promise<Record<string, string>> {
+  try {
+    const raw = await AsyncStorage.getItem(NOMBRES_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return {};
+    }
+    const out: Record<string, string> = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value === 'string' && value.trim()) out[key] = value;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export async function getNombreMesa(codigo: string): Promise<string | null> {
+  const nombres = await getNombresMesas();
+  const nombre = nombres[codigo];
+  return typeof nombre === 'string' && nombre.trim() ? nombre : null;
+}
+
+// Guarda el nombre en la RTDB (mesas/{codigo}/info) y en el mapa local.
+// Usa update para no pisar creada/actualizada del nodo info.
+export async function nombrarMesa(
+  codigo: string,
+  nombre: string
+): Promise<void> {
+  const nombreLimpio = nombre.trim();
+  if (nombreLimpio.length < 1 || nombreLimpio.length > 40) {
+    throw new Error('El nombre de la mesa debe tener entre 1 y 40 caracteres.');
+  }
+  await withDatabase(async (dbMod, app) => {
+    await dbMod.update(dbRef(dbMod, app, `mesas/${codigo}/info`), {
+      nombre: nombreLimpio,
+    });
+  });
+  const nombres = await getNombresMesas();
+  nombres[codigo] = nombreLimpio;
+  await AsyncStorage.setItem(NOMBRES_KEY, JSON.stringify(nombres));
 }
 
 // --- Personajes de la mesa ---

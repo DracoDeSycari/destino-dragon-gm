@@ -2,7 +2,7 @@
   "expo": {
     "name": "Destino Dragón GM",
     "slug": "destino-dragon-gm",
-    "version": "1.0.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -11,6 +11,7 @@
     },
     "android": {
       "package": "com.gcufr.destinodragongm",
+      "versionCode": 3,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#F4FAFA",
