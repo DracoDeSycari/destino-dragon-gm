@@ -147,7 +147,8 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
           .finally(() => {
             if (mounted.current) setOtorgandoXp(false);
           });
-      }
+      },
+      'Otorgar'
     );
   };
 

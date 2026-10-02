@@ -11,7 +11,8 @@ export function showAlert(title: string, message?: string): void {
 export function confirmAlert(
   title: string,
   message: string,
-  onConfirm: () => void
+  onConfirm: () => void,
+  confirmLabel: string = 'Eliminar'
 ): void {
   if (Platform.OS === 'web') {
     if (globalThis.confirm?.(`${title}\n\n${message}`)) {
@@ -22,7 +23,7 @@ export function confirmAlert(
   Alert.alert(title, message, [
     { text: 'Cancelar', style: 'cancel' },
     {
-      text: 'Eliminar',
+      text: confirmLabel,
       style: 'destructive',
       onPress: onConfirm,
     },
