@@ -222,25 +222,6 @@ export default function CharacterSheetView(props: {
           <Text style={styles.xpValue}>{character.xp ?? 0} XP</Text>
           <Text style={styles.xpInvertida}>Invertida: {character.xpInvertida ?? 0} XP</Text>
         </View>
-        <View style={styles.xpActions}>
-          <Pressable
-            style={({ pressed }) => [
-              styles.xpAddButton,
-              pressed && styles.pressed,
-            ]}
-            onPress={() => {
-              if (!props.onCharacterChange) return;
-              // Los narradores otorgan XP en pares: cada toque suma 2.
-              props.onCharacterChange({
-                ...character,
-                xp: Math.max(0, Math.round((character.xp ?? 0) + 2)),
-              });
-            }}
-            accessibilityLabel="Sumar 2 de experiencia"
-          >
-            <Text style={styles.xpAddText}>+ XP</Text>
-          </Pressable>
-        </View>
       </View>
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Datos</Text>
@@ -654,20 +635,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#7d8a9b',
     marginTop: 2,
-  },
-  xpActions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  xpAddButton: {
-    backgroundColor: '#ffffff',
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-  },
-  xpAddText: {
-    color: '#7b3fa0',
-    fontWeight: '800',
-    fontSize: 13,
   },
 });

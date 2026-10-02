@@ -14,9 +14,12 @@ import {
   getNombreMesa,
   getUltimaImportacion,
   guardarPersonajeImportado,
+  otorgarXpMesa,
   personajeDesdeSnapshot,
   suscribirPersonajes,
+  suscribirXpMesa,
 } from '../utils/mesa';
+import { confirmAlert, showAlert } from '../utils/alerts';
 import { Character } from '../types/character';
 import { MesaScreenProps } from '../types/navigation';
 
@@ -38,6 +41,9 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
   const [importes, setImportes] = useState<Record<string, number>>({});
   const [conectado, setConectado] = useState(false);
   const [copiado, setCopiado] = useState(false);
+  const [xpTotal, setXpTotal] = useState<number | null>(null);
+  const [xpCantidad, setXpCantidad] = useState(2);
+  const [otorgandoXp, setOtorgandoXp] = useState(false);
   const copiadoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mounted = useRef(true);
 
@@ -107,6 +113,44 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
     };
   }, [codigo]);
 
+  // Total de XP otorgada a la mesa, en vivo (null = todavía no se otorgó nada).
+  useEffect(() => {
+    return suscribirXpMesa(codigo, (total) => {
+      setXpTotal(total);
+    });
+  }, [codigo]);
+
+  const handleOtorgarXp = () => {
+    const cantidad = xpCantidad;
+    const publicados = personajes.length;
+    confirmAlert(
+      'Otorgar XP',
+      `¿Otorgar ${cantidad} XP a toda la mesa? (${publicados} ${
+        publicados === 1 ? 'personaje publicado' : 'personajes publicados'
+      })`,
+      () => {
+        setOtorgandoXp(true);
+        otorgarXpMesa(codigo, cantidad)
+          .then((total) => {
+            setXpTotal(total);
+            showAlert(
+              'Otorgar XP',
+              `Listo: la mesa acumula ${total} XP. Cada jugador lo ve en su ficha.`
+            );
+          })
+          .catch(() =>
+            showAlert(
+              'Error',
+              'No se pudo otorgar la XP. Revisá la conexión e intentá de nuevo.'
+            )
+          )
+          .finally(() => {
+            if (mounted.current) setOtorgandoXp(false);
+          });
+      }
+    );
+  };
+
   const handleActualizar = (item: {
     id: string;
     character: Character;
@@ -140,6 +184,65 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
     );
   };
 
+  const seccionExperiencia = () => (
+    <View style={styles.xpCard}>
+      <View style={styles.xpHeader}>
+        <Text style={styles.xpTitulo}>Experiencia</Text>
+        <Text style={styles.xpTotalValor}>
+          {xpTotal === null ? '—' : `${xpTotal} XP`}
+        </Text>
+      </View>
+      <Text style={styles.xpHint}>
+        Otorgás XP a toda la mesa; cada jugador la recibe en su ficha.
+      </Text>
+      <View style={styles.xpChips}>
+        {[2, 4, 6].map((n) => {
+          const seleccionado = xpCantidad === n;
+          return (
+            <Pressable
+              key={n}
+              style={({ pressed }) => [
+                styles.xpChip,
+                seleccionado && styles.xpChipActivo,
+                pressed && !seleccionado && styles.pressed,
+              ]}
+              onPress={() => setXpCantidad((cur) => (cur === n ? 0 : n))}
+              accessibilityLabel={`Otorgar ${n} XP por otorgamiento`}
+              accessibilityState={{ selected: seleccionado }}
+            >
+              <Text
+                style={[
+                  styles.xpChipText,
+                  seleccionado && styles.xpChipTextActivo,
+                ]}
+              >
+                +{n}
+              </Text>
+            </Pressable>
+          );
+        })}
+        <Pressable
+          style={({ pressed }) => [
+            styles.xpOtorgar,
+            pressed && styles.pressed,
+          ]}
+          onPress={handleOtorgarXp}
+          disabled={xpCantidad === 0 || otorgandoXp}
+          accessibilityLabel="Otorgar la XP seleccionada a toda la mesa"
+        >
+          <Text
+            style={[
+              styles.xpOtorgarText,
+              (xpCantidad === 0 || otorgandoXp) && styles.xpOtorgarTextoOff,
+            ]}
+          >
+            {otorgandoXp ? 'Otorgando…' : 'Otorgar'}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+
   return (
     <View style={styles.container}>
       <Pressable
@@ -164,6 +267,7 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
         data={personajes}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.content}
+        ListHeaderComponent={seccionExperiencia}
         ListEmptyComponent={
           <Text style={styles.empty}>
             Todavía no hay personajes publicados. Pasale el código {codigo} a
@@ -192,6 +296,9 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
                   {item.character.race || '—'} · {item.character.realm || '—'} ·
                   Nivel {item.character.level}
                   {item.character.profesion ? ` · ${item.character.profesion}` : ''}
+                </Text>
+                <Text style={styles.cardXp}>
+                  {item.character.xp ?? 0} XP
                 </Text>
                 <Text
                   style={[
@@ -327,6 +434,80 @@ const styles = StyleSheet.create({
   },
   actualizarTextNueva: {
     color: '#ffffff',
+  },
+  cardXp: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#7b3fa0',
+    marginTop: 4,
+  },
+  xpCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e1e4ea',
+    padding: 14,
+    marginBottom: 10,
+  },
+  xpHeader: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+  },
+  xpTitulo: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#2c3e50',
+  },
+  xpTotalValor: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#7b3fa0',
+  },
+  xpHint: {
+    fontSize: 12,
+    color: '#7d8a9b',
+    marginTop: 2,
+  },
+  xpChips: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+  },
+  xpChip: {
+    backgroundColor: '#eef3f9',
+    borderWidth: 1,
+    borderColor: '#c7d2e1',
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+  },
+  xpChipActivo: {
+    backgroundColor: '#2f6fed',
+    borderColor: '#2f6fed',
+  },
+  xpChipText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#34686f',
+  },
+  xpChipTextActivo: {
+    color: '#ffffff',
+  },
+  xpOtorgar: {
+    backgroundColor: '#2f6fed',
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    marginLeft: 'auto',
+  },
+  xpOtorgarText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#ffffff',
+  },
+  xpOtorgarTextoOff: {
+    opacity: 0.5,
   },
   pressed: {
     opacity: 0.6,

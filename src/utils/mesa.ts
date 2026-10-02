@@ -241,3 +241,51 @@ export async function getUltimaImportacion(charId: string): Promise<number | nul
   const value = mapa[charId];
   return typeof value === 'number' ? value : null;
 }
+
+// --- XP otorgada a toda la mesa ---
+
+// Suma `cantidad` al total acumulado de la mesa (transaction: nunca pisa una
+// escritura concurrente). Nodo: mesas/{codigo}/xpOtorgada = { total, actualizada }.
+// Primer otorgamiento: `cur` es null y arranca en 0. Resuelve con el total
+// resultante; si la transacción falla o se aborta, rechaza con el error.
+export async function otorgarXpMesa(
+  codigo: string,
+  cantidad: number
+): Promise<number> {
+  return withDatabase(async (dbMod, app) => {
+    const result = await dbMod.runTransaction(
+      dbRef(dbMod, app, `mesas/${codigo}/xpOtorgada`),
+      (cur) => ({
+        total: (cur?.total ?? 0) + cantidad,
+        actualizada: Date.now(),
+      })
+    );
+    if (!result.committed) {
+      throw new Error('No se pudo otorgar la XP: transacción abortada.');
+    }
+    const val = result.snapshot.val() as { total?: number } | null;
+    return val?.total ?? 0;
+  });
+}
+
+// Total acumulado en vivo (null = la mesa todavía no tiene XP otorgada).
+// Devuelve la función de desuscripción; el GM solo lee, nunca reconcilia.
+export function suscribirXpMesa(
+  codigo: string,
+  cb: (total: number | null) => void
+): () => void {
+  let desuscribir: () => void = () => {};
+  let activo = true;
+  void withDatabase(async (dbMod, app) => {
+    const unsub = dbMod.onValue(
+      dbRef(dbMod, app, `mesas/${codigo}/xpOtorgada/total`),
+      (snap) => cb((snap.val() ?? null) as number | null)
+    );
+    if (activo) desuscribir = unsub;
+    else unsub();
+  });
+  return () => {
+    activo = false;
+    desuscribir();
+  };
+}
