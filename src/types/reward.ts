@@ -26,7 +26,7 @@ export const REWARD_CATEGORY_LABELS: Record<RewardCategory, string> = {
   oro: 'Oro',
   armas: 'Armas',
   proteccion: 'Protección',
-  periferico: 'Equipo Periférico',
+  periferico: 'Accesorios',
   monturas: 'Monturas y Compañeros',
   magicos: 'Objetos Mágicos',
   alquimia: 'Alquimia',

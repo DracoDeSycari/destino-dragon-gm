@@ -357,9 +357,9 @@ export default function CharacterSheetView(props: {
                 )}
               </View>
             ))}
-            <Text style={styles.cardTitle}>Periféricos</Text>
+            <Text style={styles.cardTitle}>Accesorios</Text>
             {character.periferico.length === 0 && (
-              <Text style={styles.equipmentDetails}>Sin periféricos.</Text>
+              <Text style={styles.equipmentDetails}>Sin accesorios.</Text>
             )}
             {character.periferico.map((p) => (
               <View key={p.id} style={styles.equipmentRow}>
