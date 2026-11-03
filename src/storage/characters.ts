@@ -402,7 +402,35 @@ function normalizeCalculos(value: unknown): CalculosPersonaje | undefined {
   ) {
     return undefined;
   }
-  return value as CalculosPersonaje;
+  // La RTDB no conserva arrays vacios ni nulls: al leer, `fuentes`, `estados`
+  // y los danos sin valor llegan ausentes. Se restauran como vacio/null para
+  // que el render no reciba `undefined`; ningun valor se recalcula.
+  const mov = v.movimiento as Record<string, unknown>;
+  const danos = v.danos as Record<string, unknown>;
+  const numero = (x: unknown): number =>
+    typeof x === 'number' && Number.isFinite(x) ? x : 0;
+  const numeroONull = (x: unknown): number | null =>
+    typeof x === 'number' && Number.isFinite(x) ? x : null;
+  const textoONull = (x: unknown): string | null =>
+    typeof x === 'string' ? x : null;
+  return {
+    ...(value as CalculosPersonaje),
+    danos: {
+      ...(danos as CalculosPersonaje['danos']),
+      principal: numeroONull(danos.principal),
+      principalBono: numero(danos.principalBono),
+      secundaria: numeroONull(danos.secundaria),
+      secundariaBono: numero(danos.secundariaBono),
+      magico: numeroONull(danos.magico),
+      magicoBono: numeroONull(danos.magicoBono),
+      magicoAtributo: textoONull(danos.magicoAtributo),
+    },
+    movimiento: {
+      total: numero(mov.total),
+      fuentes: Array.isArray(mov.fuentes) ? (mov.fuentes as string[]) : [],
+    },
+    estados: Array.isArray(v.estados) ? (v.estados as string[]) : [],
+  };
 }
 
 export function withDefaults(character: Character): Character {
