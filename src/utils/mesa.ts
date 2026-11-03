@@ -1,7 +1,6 @@
 // Mesas del GM sobre Firebase Realtime Database.
 // - Solo el GM crea mesas (código XXXX-XXXX) y las comparte.
-// - Los personajes que los jugadores publican se ven en vivo y se pueden
-//   importar a este dispositivo con "Actualizar" (reemplazo completo).
+// - Los personajes que los jugadores publican se ven en vivo (RTDB).
 // - Seguridad: Firebase Anonymous Auth + reglas auth != null.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { FirebaseApp } from 'firebase/app';
@@ -20,7 +19,6 @@ const FIREBASE_CONFIG = {
 };
 
 const MESAS_KEY = '@destino_dragon_gm/mesas';
-const IMPORT_KEY = '@destino_dragon_gm/mesas_import';
 const NOMBRES_KEY = '@destino_dragon_gm/mesas_nombres';
 
 // Sin 0/O/1/I/L para evitar confusiones al leerlo en voz alta.
@@ -221,25 +219,6 @@ export function personajeDesdeSnapshot(
   if (!raw || typeof raw !== 'object') return null;
   const candidate = { ...raw, id };
   return isCharacter(candidate) ? withDefaults(candidate) : null;
-}
-
-// --- Importación local ("Actualizar") ---
-
-export async function guardarPersonajeImportado(
-  character: Character
-): Promise<void> {
-  const { saveCharacter } = await import('../storage/characters');
-  // El jugador manda: reemplazo completo. Nunca publica desde el GM.
-  await saveCharacter({ ...character, publicarEnMesa: false });
-  const mapa = JSON.parse((await AsyncStorage.getItem(IMPORT_KEY)) ?? '{}');
-  mapa[character.id] = Date.now();
-  await AsyncStorage.setItem(IMPORT_KEY, JSON.stringify(mapa));
-}
-
-export async function getUltimaImportacion(charId: string): Promise<number | null> {
-  const mapa = JSON.parse((await AsyncStorage.getItem(IMPORT_KEY)) ?? '{}');
-  const value = mapa[charId];
-  return typeof value === 'number' ? value : null;
 }
 
 // --- XP otorgada a toda la mesa ---

@@ -1,19 +1,10 @@
-// Mesa activa: personajes publicados en vivo (RTDB) + botón "Actualizar"
-// que importa el personaje a este dispositivo (reemplazo completo).
+// Mesa activa: personajes publicados en vivo (RTDB). La ficha del jugador se
+// actualiza sola, así que acá solo se muestra el estado de sincronización.
 import { useEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import {
   getNombreMesa,
-  getUltimaImportacion,
-  guardarPersonajeImportado,
   otorgarXpMesa,
   personajeDesdeSnapshot,
   suscribirPersonajes,
@@ -33,14 +24,17 @@ function formatoFecha(ts: number | undefined | null): string {
   ).padStart(2, '0')} ${hh}:${mm}`;
 }
 
+// ajustable: ventana para considerar la ficha "al día"
+const VENTANA_FRESCURA_MS = 15 * 60 * 1000;
+
 export default function MesaScreen({ navigation, route }: MesaScreenProps) {
   const { codigo } = route.params;
   const [personajes, setPersonajes] = useState<
     { id: string; character: Character; publicada?: number }[]
   >([]);
-  const [importes, setImportes] = useState<Record<string, number>>({});
   const [conectado, setConectado] = useState(false);
   const [copiado, setCopiado] = useState(false);
+  const [ahora, setAhora] = useState(Date.now());
   const [xpTotal, setXpTotal] = useState<number | null>(null);
   const [xpCantidad, setXpCantidad] = useState(2);
   const [otorgandoXp, setOtorgandoXp] = useState(false);
@@ -63,6 +57,12 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
       mounted.current = false;
       if (copiadoTimer.current) clearTimeout(copiadoTimer.current);
     };
+  }, []);
+
+  // Recalcula la frescura cada 30 s sin esperar a un cambio en la RTDB.
+  useEffect(() => {
+    const id = setInterval(() => setAhora(Date.now()), 30000);
+    return () => clearInterval(id);
   }, []);
 
   // El header muestra el nombre de la mesa si el GM le puso uno.
@@ -92,13 +92,6 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
       }
       lista.sort((a, b) => a.character.name.localeCompare(b.character.name));
       setPersonajes(lista);
-      void (async () => {
-        const mapa: Record<string, number> = {};
-        for (const item of lista) {
-          mapa[item.id] = (await getUltimaImportacion(item.id)) ?? 0;
-        }
-        if (activo) setImportes(mapa);
-      })();
     })
       .then((unsub) => {
         if (activo) desuscribir = unsub;
@@ -149,39 +142,6 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
           });
       },
       'Otorgar'
-    );
-  };
-
-  const handleActualizar = (item: {
-    id: string;
-    character: Character;
-  }) => {
-    Alert.alert(
-      'Actualizar personaje',
-      `Se importa ${item.character.name} a este dispositivo con el estado actual del jugador (reemplaza la copia local si ya existe).`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Actualizar',
-          style: 'default',
-          onPress: () => {
-            void guardarPersonajeImportado(item.character)
-              .then(() => {
-                setImportes((prev) => ({
-                  ...prev,
-                  [item.id]: Date.now(),
-                }));
-                Alert.alert(
-                  'Personaje actualizado',
-                  `${item.character.name} quedó guardado con la ficha del jugador.`
-                );
-              })
-              .catch(() =>
-                Alert.alert('Error', 'No se pudo guardar el personaje.')
-              );
-          },
-        },
-      ]
     );
   };
 
@@ -277,61 +237,40 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
           </Text>
         }
         renderItem={({ item }) => {
-          const importado = importes[item.id] || 0;
-          const desactualizado =
-            item.publicada !== undefined && item.publicada > importado;
+          const { publicada } = item;
+          const alDia =
+            publicada !== undefined &&
+            ahora - publicada <= VENTANA_FRESCURA_MS;
           return (
-            <View style={styles.card}>
-              <Pressable
-                style={({ pressed }) => [styles.cardMain, pressed && styles.pressed]}
-                onPress={() =>
-                  navigation.navigate('Personaje', {
-                    codigo,
-                    characterId: item.id,
-                  })
-                }
-                accessibilityLabel={`Ver ficha de ${item.character.name}`}
+            <Pressable
+              style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+              onPress={() =>
+                navigation.navigate('Personaje', {
+                  codigo,
+                  characterId: item.id,
+                })
+              }
+              accessibilityLabel={`Ver ficha de ${item.character.name}`}
+            >
+              <Text
+                style={styles.cardName}
+                numberOfLines={1}
+                ellipsizeMode="tail"
               >
-                <Text style={styles.cardName}>{item.character.name}</Text>
-                <Text style={styles.cardSub}>
-                  {item.character.race || '—'} · {item.character.realm || '—'} ·
-                  Nivel {item.character.level}
-                  {item.character.profesion ? ` · ${item.character.profesion}` : ''}
-                </Text>
-                <Text style={styles.cardXp}>
-                  {item.character.xp ?? 0} XP
-                </Text>
-                <Text
-                  style={[
-                    styles.cardEstado,
-                    desactualizado && styles.cardEstadoViejo,
-                  ]}
-                >
-                  {importado
-                    ? `Importado ${formatoFecha(importado)}`
-                    : 'No importado todavía'}
-                  {desactualizado ? ' · hay versión nueva del jugador' : ''}
-                </Text>
-              </Pressable>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.actualizarButton,
-                  desactualizado && styles.actualizarButtonNueva,
-                  pressed && styles.pressed,
+                {item.character.name} · Nivel {item.character.level}
+              </Text>
+              <Text
+                style={[
+                  styles.cardEstado,
+                  publicada !== undefined && !alDia && styles.cardEstadoViejo,
+                  publicada === undefined && styles.cardEstadoSin,
                 ]}
-                onPress={() => handleActualizar(item)}
-                accessibilityLabel={`Actualizar ${item.character.name}`}
               >
-                <Text
-                  style={[
-                    styles.actualizarText,
-                    desactualizado && styles.actualizarTextNueva,
-                  ]}
-                >
-                  Actualizar
-                </Text>
-              </Pressable>
-            </View>
+                {publicada !== undefined
+                  ? `Última sincronización: ${formatoFecha(publicada)}`
+                  : 'Sin sincronizar todavía'}
+              </Text>
+            </Pressable>
           );
         }}
       />
@@ -385,27 +324,17 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   card: {
-    flexDirection: 'row',
-    alignItems: 'center',
     backgroundColor: '#ffffff',
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#e1e4ea',
     marginBottom: 10,
-  },
-  cardMain: {
-    flex: 1,
     padding: 14,
   },
   cardName: {
     fontSize: 16,
     fontWeight: '700',
     color: '#2c3e50',
-  },
-  cardSub: {
-    fontSize: 13,
-    color: '#7d8a9b',
-    marginTop: 2,
   },
   cardEstado: {
     fontSize: 11,
@@ -415,32 +344,8 @@ const styles = StyleSheet.create({
   cardEstadoViejo: {
     color: '#d4a017',
   },
-  actualizarButton: {
-    backgroundColor: '#eef3f9',
-    borderWidth: 1,
-    borderColor: '#c7d2e1',
-    borderRadius: 10,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    marginRight: 12,
-  },
-  actualizarButtonNueva: {
-    backgroundColor: '#2f6fed',
-    borderColor: '#2f6fed',
-  },
-  actualizarText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#34686f',
-  },
-  actualizarTextNueva: {
-    color: '#ffffff',
-  },
-  cardXp: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#7b3fa0',
-    marginTop: 4,
+  cardEstadoSin: {
+    color: '#95a5a6',
   },
   xpCard: {
     backgroundColor: '#ffffff',
