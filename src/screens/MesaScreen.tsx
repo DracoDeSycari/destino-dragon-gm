@@ -24,9 +24,6 @@ function formatoFecha(ts: number | undefined | null): string {
   ).padStart(2, '0')} ${hh}:${mm}`;
 }
 
-// ajustable: ventana para considerar la ficha "al día"
-const VENTANA_FRESCURA_MS = 15 * 60 * 1000;
-
 export default function MesaScreen({ navigation, route }: MesaScreenProps) {
   const { codigo } = route.params;
   const [personajes, setPersonajes] = useState<
@@ -34,7 +31,6 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
   >([]);
   const [conectado, setConectado] = useState(false);
   const [copiado, setCopiado] = useState(false);
-  const [ahora, setAhora] = useState(Date.now());
   const [xpTotal, setXpTotal] = useState<number | null>(null);
   const [xpCantidad, setXpCantidad] = useState(2);
   const [otorgandoXp, setOtorgandoXp] = useState(false);
@@ -57,12 +53,6 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
       mounted.current = false;
       if (copiadoTimer.current) clearTimeout(copiadoTimer.current);
     };
-  }, []);
-
-  // Recalcula la frescura cada 30 s sin esperar a un cambio en la RTDB.
-  useEffect(() => {
-    const id = setInterval(() => setAhora(Date.now()), 30000);
-    return () => clearInterval(id);
   }, []);
 
   // El header muestra el nombre de la mesa si el GM le puso uno.
@@ -238,9 +228,6 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
         }
         renderItem={({ item }) => {
           const { publicada } = item;
-          const alDia =
-            publicada !== undefined &&
-            ahora - publicada <= VENTANA_FRESCURA_MS;
           return (
             <Pressable
               style={({ pressed }) => [styles.card, pressed && styles.pressed]}
@@ -259,13 +246,7 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
               >
                 {item.character.name} · Nivel {item.character.level}
               </Text>
-              <Text
-                style={[
-                  styles.cardEstado,
-                  publicada !== undefined && !alDia && styles.cardEstadoViejo,
-                  publicada === undefined && styles.cardEstadoSin,
-                ]}
-              >
+              <Text style={styles.cardEstado}>
                 {publicada !== undefined
                   ? `Última sincronización: ${formatoFecha(publicada)}`
                   : 'Sin sincronizar todavía'}
@@ -337,15 +318,9 @@ const styles = StyleSheet.create({
     color: '#2c3e50',
   },
   cardEstado: {
-    fontSize: 11,
-    color: '#27ae60',
-    marginTop: 4,
-  },
-  cardEstadoViejo: {
-    color: '#d4a017',
-  },
-  cardEstadoSin: {
-    color: '#95a5a6',
+    fontSize: 12,
+    color: '#7d8a9b',
+    marginTop: 2,
   },
   xpCard: {
     backgroundColor: '#ffffff',
