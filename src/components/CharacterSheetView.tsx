@@ -159,6 +159,7 @@ export default function CharacterSheetView(props: {
 }) {
   const character = props.character;
   const sheet = character.sheet;
+  const calculos = character.calculos;
   const [compendioEntry, setCompendioEntry] = useState<{
     name: string;
     description: string;
@@ -256,6 +257,16 @@ export default function CharacterSheetView(props: {
             </View>
           </View>
         ))}
+        {(character.sangreDragon ?? 0) > 0 && (
+          <View
+            style={styles.datoSangre}
+            accessible
+            accessibilityLabel="Sangre de Dragón del personaje"
+          >
+            <Text style={styles.gridLabel}>Sangre de Dragón</Text>
+            <Text style={styles.gridValue}>{character.sangreDragon}</Text>
+          </View>
+        )}
       </View>
 
       <View style={styles.card}>
@@ -263,6 +274,27 @@ export default function CharacterSheetView(props: {
         <View style={styles.grid}>
           {RESISTENCIAS.map((r) => {
             const [a, b] = RESIST_ATTR_PARES[r.key];
+            if (calculos) {
+              const calc = calculos.resistencias[r.key];
+              const escudo =
+                r.key === 'fisica' ? calculos.resistencias.fisica : null;
+              return (
+                <View key={r.key} style={styles.gridItem}>
+                  <Text style={styles.gridLabel}>{r.label}</Text>
+                  <Text style={styles.gridValue}>{calc.total}</Text>
+                  <Text style={styles.gridHint}>
+                    base {calc.base ?? '—'} · bono{' '}
+                    {calc.equipo > 0 ? `+${calc.equipo}` : calc.equipo}
+                  </Text>
+                  {escudo?.escudoEquipado && (
+                    <Text style={styles.gridHint}>
+                      con escudo {escudo.totalConEscudo} · bono escudo +
+                      {escudo.escudoBono}
+                    </Text>
+                  )}
+                </View>
+              );
+            }
             return (
               <View key={r.key} style={styles.gridItem}>
                 <Text style={styles.gridLabel}>{r.label}</Text>
@@ -280,10 +312,104 @@ export default function CharacterSheetView(props: {
           })}
           <View style={styles.gridItem}>
             <Text style={styles.gridLabel}>Defensa pasiva</Text>
-            <Text style={styles.gridValue}>{sheet.defensaPasiva ?? '—'}</Text>
+            <Text style={styles.gridValue}>
+              {calculos
+                ? calculos.defensaPasiva.total
+                : (sheet.defensaPasiva ?? '—')}
+            </Text>
+            {calculos && (
+              <Text style={styles.gridHint}>
+                base {calculos.defensaPasiva.base ?? '—'} · bono{' '}
+                {calculos.defensaPasiva.equipo > 0
+                  ? `+${calculos.defensaPasiva.equipo}`
+                  : calculos.defensaPasiva.equipo}
+                {calculos.defensaPasiva.armor !== 0
+                  ? ` · armadura ${calculos.defensaPasiva.armor}`
+                  : ''}
+              </Text>
+            )}
           </View>
         </View>
       </View>
+
+      {calculos && (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Personaje calculado</Text>
+          <View style={styles.grid}>
+            <View style={styles.gridItem}>
+              <Text style={styles.gridLabel}>PV</Text>
+              <Text style={styles.gridValue}>
+                {calculos.recursos.hp}/{calculos.recursos.hpMax}
+              </Text>
+            </View>
+            <View style={styles.gridItem}>
+              <Text style={styles.gridLabel}>Esfuerzo</Text>
+              <Text style={styles.gridValue}>
+                {calculos.recursos.esfuerzo}/{calculos.recursos.esfuerzoMax}
+              </Text>
+            </View>
+            <View style={styles.gridItem}>
+              <Text style={styles.gridLabel}>Maná</Text>
+              <Text style={styles.gridValue}>
+                {calculos.recursos.mana}/{calculos.recursos.manaMax}
+              </Text>
+            </View>
+            <View style={styles.gridItem}>
+              <Text style={styles.gridLabel}>Dño. P</Text>
+              <Text style={styles.gridValue}>
+                {calculos.danos.principal ?? '—'}
+              </Text>
+              {calculos.danos.principal !== null && (
+                <Text style={styles.gridHint}>
+                  Bono +{calculos.danos.principalBono}
+                </Text>
+              )}
+            </View>
+            <View style={styles.gridItem}>
+              <Text style={styles.gridLabel}>Dño. S</Text>
+              <Text style={styles.gridValue}>
+                {calculos.danos.secundaria ?? '—'}
+              </Text>
+              {calculos.danos.secundaria !== null && (
+                <Text style={styles.gridHint}>
+                  Bono +{calculos.danos.secundariaBono}
+                </Text>
+              )}
+            </View>
+            <View style={styles.gridItem}>
+              <Text style={styles.gridLabel}>Dño. M</Text>
+              <Text style={styles.gridValue}>
+                {calculos.danos.magico ?? '—'}
+              </Text>
+              {calculos.danos.magico !== null && (
+                <Text style={styles.gridHint}>
+                  {calculos.danos.magicoAtributo
+                    ? `${calculos.danos.magicoAtributo} · `
+                    : ''}
+                  Bono +{calculos.danos.magicoBono ?? 0}
+                </Text>
+              )}
+            </View>
+            <View style={styles.gridItem}>
+              <Text style={styles.gridLabel}>Movimiento</Text>
+              <Text style={styles.gridValue}>{calculos.movimiento.total}</Text>
+              {calculos.movimiento.fuentes.length > 0 && (
+                <Text style={styles.gridHint}>
+                  {calculos.movimiento.fuentes.join(' · ')}
+                </Text>
+              )}
+            </View>
+            <View style={styles.gridItem}>
+              <Text style={styles.gridLabel}>Estados</Text>
+              <Text style={styles.equipmentDetails}>
+                {calculos.estados.length > 0
+                  ? calculos.estados.join(' · ')
+                  : 'Sin estados'}
+              </Text>
+            </View>
+          </View>
+        </View>
+      )}
 
       {listKeys.map((key) => (
         <ListBlock
@@ -495,6 +621,16 @@ const styles = StyleSheet.create({
   quadItem: {
     flex: 1,
     alignItems: 'center',
+  },
+  datoSangre: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 10,
+    backgroundColor: '#f5f6fa',
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
   },
   gridLabel: {
     fontSize: 12,
