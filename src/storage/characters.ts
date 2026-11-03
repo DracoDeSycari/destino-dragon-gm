@@ -6,11 +6,13 @@ import {
   CharacterEquipment,
   CharacterSheetData,
   CharacterStatuses,
+  CalculosPersonaje,
   createEmptyCoins,
   createEmptyEquipment,
   createEmptySheetData,
   createEmptyStatuses,
   EQUIPMENT_KEYS,
+  FamaItem,
   PerifericoItem,
   MATERIAL_ELEMENTS,  MATERIAL_LEVEL_LIMITS,
   MATERIAL_TYPES,
@@ -361,7 +363,50 @@ function clampNarrador(value: unknown): number {
   return Math.min(5, Math.max(0, Math.round(n)));
 }
 
-export function withDefaults(character: Character): Character {  return {
+function normalizeSangreDragon(value: unknown): number {
+  const n = typeof value === 'number' && Number.isFinite(value) ? value : 0;
+  return Math.min(5, Math.max(0, Math.round(n)));
+}
+
+function normalizeFamaLista(value: unknown): FamaItem[] {
+  if (!Array.isArray(value)) return [];
+  const out: FamaItem[] = [];
+  for (const raw of value) {
+    if (typeof raw !== 'object' || raw === null) continue;
+    const v = raw as Record<string, unknown>;
+    if (typeof v.id !== 'string' || v.id === '') continue;
+    const titulo = typeof v.titulo === 'string' ? v.titulo.trim() : '';
+    if (titulo === '') continue;
+    const bonificador =
+      typeof v.bonificador === 'string' ? v.bonificador.trim() : '';
+    const nivel =
+      typeof v.nivel === 'number' && Number.isFinite(v.nivel)
+        ? Math.min(3, Math.max(1, Math.round(v.nivel)))
+        : 1;
+    out.push({ id: v.id, titulo, bonificador, nivel });
+  }
+  return out;
+}
+
+function normalizeCalculos(value: unknown): CalculosPersonaje | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const v = value as Record<string, unknown>;
+  const hasObject = (key: string) =>
+    typeof v[key] === 'object' && v[key] !== null;
+  if (
+    !hasObject('resistencias') ||
+    !hasObject('defensaPasiva') ||
+    !hasObject('danos') ||
+    !hasObject('recursos') ||
+    !hasObject('movimiento')
+  ) {
+    return undefined;
+  }
+  return value as CalculosPersonaje;
+}
+
+export function withDefaults(character: Character): Character {
+  return {
     ...character,
     statuses: normalizeStatuses(character.statuses),
     equipment: normalizeEquipment(character.equipment),
@@ -370,6 +415,9 @@ export function withDefaults(character: Character): Character {  return {
     materials: normalizeMaterials(character.materials),
     tools: normalizeTools(character.tools),
     general: normalizeGeneral(character.general),
+    sangreDragon: normalizeSangreDragon(character.sangreDragon),
+    fama: normalizeFamaLista(character.fama),
+    calculos: normalizeCalculos(character.calculos),
     profesion:
       typeof character.profesion === 'string' ? character.profesion : '',
     missions: normalizeMissions(character.missions),

@@ -196,6 +196,59 @@ export interface GeneralItem {
 
 export const GENERAL_QUALITY_LIMITS = { min: 1, max: 5 } as const;
 
+// Fama de la ficha (publicada por la app Combat): título + bonificador libre
+// (informativo) con nivel 1-3. Espejo EXACTO del shape de Combat.
+export interface FamaItem {
+  id: string;
+  titulo: string;
+  bonificador: string;
+  nivel: number;
+}
+
+// Snapshot de combate derivado, publicado por la app Combat al guardar.
+// La GM NO recalcula este bloque: solo lo valida y lo muestra.
+export interface CalculosPersonaje {
+  resistencias: {
+    fisica: {
+      base: number | null;
+      equipo: number;
+      total: number;
+      escudoEquipado: boolean;
+      escudoBono: number;
+      totalConEscudo: number;
+    };
+    mental: { base: number | null; equipo: number; total: number };
+    emocional: { base: number | null; equipo: number; total: number };
+    espiritual: { base: number | null; equipo: number; total: number };
+  };
+  defensaPasiva: {
+    base: number | null;
+    equipo: number;
+    armor: number;
+    total: number;
+  };
+  danos: {
+    principal: number | null;
+    principalBono: number;
+    secundaria: number | null;
+    secundariaBono: number;
+    magico: number | null;
+    magicoBono: number | null;
+    magicoAtributo: string | null;
+  };
+  recursos: {
+    hp: number;
+    hpMax: number;
+    esfuerzo: number;
+    esfuerzoMax: number;
+    mana: number;
+    manaMax: number;
+  };
+  movimiento: { total: number; fuentes: string[] };
+  pool: number;
+  estados: string[];
+}
+
 // Agrupaciones del personaje (ficha): cada una con nivel 0-5; las de nivel
 // mayor a 0 aparecen como ficha (ListBlock con nombre + valor). Sin costo XP.
 export const AGRUPACION_NAMES = [
@@ -329,6 +382,10 @@ export interface Character {
   heroismo: number;
   ancestorPowers?: Record<string, string>;
   ancestorActivo?: boolean;
+  // Publicado por la app Combat; la GM NO recalcula.
+  sangreDragon?: number;
+  fama?: FamaItem[];
+  calculos?: CalculosPersonaje;
   // Mesa: publica este personaje en la RTDB con cada guardado.
   publicarEnMesa?: boolean;
 }
