@@ -15,9 +15,11 @@ import {
   EQUIPMENT_KEYS,
   EQUIPMENT_LABELS,
   MATERIAL_ELEMENT_LABELS,
+  MATERIAL_TYPE_LABELS,
   SHEET_LIST_KEYS,
   SHEET_LIST_LABELS,
   SheetListKey,
+  TOOL_TYPE_LABELS,
 } from '../types/character';
 import {
   CompendioKey,
@@ -130,6 +132,35 @@ function ListBlock(props: {
   );
 }
 
+// Tarjeta simple de filas (inventarios, fama, misiones): título + una fila por
+// ítem con sus detalles. Sin acordeones: el repo no tiene ese patrón.
+function RowsCard(props: {
+  title: string;
+  rows: { key: string; name: string; details: string[] }[];
+  emptyText?: string;
+}) {
+  if (props.rows.length === 0 && !props.emptyText) return null;
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{props.title}</Text>
+      {props.rows.length === 0 ? (
+        <Text style={styles.emptyText}>{props.emptyText}</Text>
+      ) : (
+        props.rows.map((row) => (
+          <View key={row.key} style={styles.equipmentRow}>
+            <Text style={styles.equipmentName}>{row.name}</Text>
+            {row.details.length > 0 && (
+              <Text style={styles.equipmentDetails}>
+                {row.details.join(' · ')}
+              </Text>
+            )}
+          </View>
+        ))
+      )}
+    </View>
+  );
+}
+
 const COMPENDIO_TITLES: Record<CompendioKey, string> = {
   maniobrasMarciales: 'Maniobras Marciales',
   maniobrasMisticas: 'Maniobras Místicas',
@@ -214,16 +245,48 @@ export default function CharacterSheetView(props: {
     ].filter((s) => s !== ''),
   }));
 
+  const toolRows = character.tools.map((tool) => ({
+    key: tool.id,
+    name: TOOL_TYPE_LABELS[tool.type] ?? tool.type,
+    details: [`Calidad ${tool.quality}`, `Bono +${tool.bonus}`],
+  }));
+  const materialRows = character.materials.map((material) => ({
+    key: material.id,
+    name: MATERIAL_TYPE_LABELS[material.type] ?? material.type,
+    details: [
+      `Nivel ${material.level}`,
+      MATERIAL_ELEMENT_LABELS[material.element] ?? material.element,
+      `×${material.quantity}`,
+    ],
+  }));
+  const generalRows = character.general.map((item) => ({
+    key: item.id,
+    name: item.name,
+    details: [`Calidad ${item.quality}`, `×${item.quantity}`],
+  }));
+  const famaRows = (character.fama ?? []).map((item) => ({
+    key: item.id,
+    name: item.titulo,
+    details:
+      item.bonificador !== ''
+        ? [item.bonificador, `Nivel ${item.nivel}`]
+        : [`Nivel ${item.nivel}`],
+  }));
+  const missionRows = character.missions.map((mission) => ({
+    key: mission.id,
+    name: mission.text,
+    details: [mission.done ? 'Hecha' : 'Pendiente'],
+  }));
+  const hasInventory =
+    toolRows.length + materialRows.length + generalRows.length > 0;
+  const coins = character.coins;
+  const hasCoins = coins.gold > 0 || coins.silver > 0 || coins.copper > 0;
+  const hasNarrador =
+    character.interpretacion > 0 || character.heroismo > 0;
+  const hasXp = character.xp > 0 || (character.xpInvertida ?? 0) > 0;
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      {/* Experiencia apuntada del narrador */}
-      <View style={styles.xpCard}>
-        <View style={styles.xpInfo}>
-          <Text style={styles.xpLabel}>Experiencia sin invertir</Text>
-          <Text style={styles.xpValue}>{character.xp ?? 0} XP</Text>
-          <Text style={styles.xpInvertida}>Invertida: {character.xpInvertida ?? 0} XP</Text>
-        </View>
-      </View>
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Datos</Text>
         {QUADRANT_ROWS.map((row, rowIndex) => (
@@ -533,6 +596,90 @@ export default function CharacterSheetView(props: {
         );
       })()}
 
+      {hasInventory && (
+        <>
+          <RowsCard
+            title="Herramientas"
+            rows={toolRows}
+            emptyText="Sin herramientas."
+          />
+          <RowsCard
+            title="Materiales"
+            rows={materialRows}
+            emptyText="Sin materiales."
+          />
+          <RowsCard
+            title="Inventario general"
+            rows={generalRows}
+            emptyText="Sin inventario general."
+          />
+        </>
+      )}
+
+      <RowsCard title="Fama" rows={famaRows} />
+      <RowsCard title="Misiones" rows={missionRows} />
+
+      {hasCoins && (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Monedas</Text>
+          <View style={styles.grid}>
+            <View style={styles.gridItem}>
+              <Text style={styles.gridLabel}>Oro</Text>
+              <Text style={styles.gridValue}>{coins.gold}</Text>
+            </View>
+            <View style={styles.gridItem}>
+              <Text style={styles.gridLabel}>Plata</Text>
+              <Text style={styles.gridValue}>{coins.silver}</Text>
+            </View>
+            <View style={styles.gridItem}>
+              <Text style={styles.gridLabel}>Cobre</Text>
+              <Text style={styles.gridValue}>{coins.copper}</Text>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {hasNarrador && (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Puntos del narrador</Text>
+          <View style={styles.grid}>
+            <View style={styles.gridItem}>
+              <Text style={styles.gridLabel}>Interpretación</Text>
+              <Text style={styles.gridValue}>
+                {character.interpretacion}/5
+              </Text>
+            </View>
+            <View style={styles.gridItem}>
+              <Text style={styles.gridLabel}>Heroísmo</Text>
+              <Text style={styles.gridValue}>{character.heroismo}/5</Text>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {hasXp && (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Experiencia</Text>
+          <View style={styles.grid}>
+            <View style={styles.gridItem}>
+              <Text style={styles.gridLabel}>Sin invertir</Text>
+              <Text style={styles.gridValue}>
+                {character.xp ?? 0} XP
+              </Text>
+            </View>
+            <View style={styles.gridItem}>
+              <Text style={styles.gridLabel}>Invertida</Text>
+              <Text style={styles.gridValue}>
+                {character.xpInvertida ?? 0} XP
+              </Text>
+            </View>
+          </View>
+          <Text style={styles.cardNote}>
+            Las 150 XP de creación no cuentan.
+          </Text>
+        </View>
+      )}
+
       <Modal
         visible={compendioEntry !== null}
         transparent
@@ -745,31 +892,9 @@ const styles = StyleSheet.create({
     color: '#7f8c8d',
     lineHeight: 20,
   },
-  xpCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#7b3fa0',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 12,
-  },
-  xpInfo: {
-    flex: 1,
-  },
-  xpLabel: {
-    color: '#dcc5ee',
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  xpValue: {
-    color: '#ffffff',
-    fontSize: 22,
-    fontWeight: '900',
-    marginTop: 2,
-  },
-  xpInvertida: {
+  cardNote: {
     fontSize: 12,
-    color: '#7d8a9b',
-    marginTop: 2,
+    color: '#95a5a6',
+    marginTop: 8,
   },
 });
