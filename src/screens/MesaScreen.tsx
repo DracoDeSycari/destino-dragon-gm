@@ -228,6 +228,13 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
         }
         renderItem={({ item }) => {
           const { publicada } = item;
+          const recursos = item.character.calculos?.recursos;
+          const hpActual = recursos
+            ? recursos.hp
+            : item.character.resources.currentHp;
+          const hpMax = recursos
+            ? recursos.hpMax
+            : item.character.resources.maxHp;
           return (
             <Pressable
               style={({ pressed }) => [styles.card, pressed && styles.pressed]}
@@ -237,20 +244,28 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
                   characterId: item.id,
                 })
               }
-              accessibilityLabel={`Ver ficha de ${item.character.name}`}
+              accessibilityLabel={`Ver ficha de ${item.character.name}, PV ${hpActual} de ${hpMax}`}
             >
-              <Text
-                style={styles.cardName}
-                numberOfLines={1}
-                ellipsizeMode="tail"
-              >
-                {item.character.name} · Nivel {item.character.level}
-              </Text>
-              <Text style={styles.cardEstado}>
-                {publicada !== undefined
-                  ? `Última sincronización: ${formatoFecha(publicada)}`
-                  : 'Sin sincronizar todavía'}
-              </Text>
+              <View style={styles.cardInfo}>
+                <Text
+                  style={styles.cardName}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
+                  {item.character.name} · Nivel {item.character.level}
+                </Text>
+                <Text style={styles.cardEstado}>
+                  {publicada !== undefined
+                    ? `Última sincronización: ${formatoFecha(publicada)}`
+                    : 'Sin sincronizar todavía'}
+                </Text>
+              </View>
+              <View style={styles.cardPv}>
+                <Text style={styles.cardPvLabel}>PV</Text>
+                <Text style={styles.cardPvValor}>
+                  {hpActual}/{hpMax}
+                </Text>
+              </View>
             </Pressable>
           );
         }}
@@ -311,6 +326,12 @@ const styles = StyleSheet.create({
     borderColor: '#e1e4ea',
     marginBottom: 10,
     padding: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  cardInfo: {
+    flex: 1,
+    paddingRight: 12,
   },
   cardName: {
     fontSize: 16,
@@ -321,6 +342,21 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#7d8a9b',
     marginTop: 2,
+  },
+  cardPv: {
+    alignItems: 'flex-end',
+    minWidth: 56,
+  },
+  cardPvLabel: {
+    fontSize: 10,
+    color: '#95a5a6',
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  cardPvValor: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#2c3e50',
   },
   xpCard: {
     backgroundColor: '#ffffff',
