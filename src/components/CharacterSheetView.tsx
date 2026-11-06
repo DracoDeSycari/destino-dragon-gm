@@ -555,8 +555,13 @@ export default function CharacterSheetView(props: {
                 <Text style={styles.equipmentName}>
                   {p.name} ({p.slot} · Q{p.quality})
                 </Text>
-                {p.mejora && (
-                  <Text style={styles.equipmentDetails}>{p.mejora.nombre}</Text>
+                {(p.mejoras?.length ?? 0) > 0 && (
+                  <Text style={styles.equipmentDetails}>
+                    Mejoras:{' '}
+                    {p.mejoras!
+                      .map((m) => `${fillMejoraTexto(m.nombre, m.nivel)} (Nv${m.nivel})`)
+                      .join(', ')}
+                  </Text>
                 )}
               </View>
             ))}

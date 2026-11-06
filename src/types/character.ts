@@ -304,6 +304,9 @@ export interface EquipmentItem {
   tier?: 'Ligera' | 'Media' | 'Pesada' | '';
   element?: MaterialElement;
   mejoras?: EquipmentMejora[];
+  // Pieza forjada por enanos: sube el tope de mejoras (calidad en vez de
+  // calidad - 1). La montura nunca se forja.
+  forjadoEnano?: boolean;
 }
 
 export interface EquipmentMejora {
@@ -317,7 +320,12 @@ export interface PerifericoItem {
   slot: string;
   name: string;
   quality: number;
-  mejora: EquipmentMejora | null;
+  mejoras?: EquipmentMejora[];
+  // Accesorio forjado por enanos: permite una segunda mejora.
+  forjadoEnano?: boolean;
+  // @deprecated Formato legado (una sola mejora). Solo se lee al normalizar;
+  // nunca se persiste.
+  mejora?: EquipmentMejora | null;
 }
 
 export type CharacterEquipment = Record<EquipmentKey, EquipmentItem>;

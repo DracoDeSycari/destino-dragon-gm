@@ -12,6 +12,7 @@ import {
   createEmptySheetData,
   createEmptyStatuses,
   EQUIPMENT_KEYS,
+  EquipmentMejora,
   FamaItem,
   PerifericoItem,
   MATERIAL_ELEMENTS,  MATERIAL_LEVEL_LIMITS,
@@ -64,6 +65,27 @@ function normalizeStatuses(value: unknown): CharacterStatuses {
   };
 }
 
+function normalizeMejora(value: unknown): EquipmentMejora | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const m = value as Record<string, unknown>;
+  if (m.kind !== 'fisica' && m.kind !== 'magica' && m.kind !== 'texto') {
+    return null;
+  }
+  if (typeof m.nombre !== 'string' || typeof m.nivel !== 'number') return null;
+  return {
+    kind: m.kind,
+    nombre: m.nombre.slice(0, 80),
+    nivel: Math.min(3, Math.max(1, Math.round(m.nivel))),
+  };
+}
+
+function normalizeMejoraLista(value: unknown): EquipmentMejora[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map(normalizeMejora)
+    .filter((m): m is EquipmentMejora => m !== null);
+}
+
 function normalizeEquipment(value: unknown): CharacterEquipment {
   if (typeof value !== 'object' || value === null) return createEmptyEquipment();
   const v = value as Record<string, unknown>;
@@ -79,20 +101,7 @@ function normalizeEquipment(value: unknown): CharacterEquipment {
         ? Math.min(5, Math.max(0, Math.round(it.quality)))
         : undefined;
     const mejoras = Array.isArray(it.mejoras)
-      ? it.mejoras
-          .filter(
-            (m) =>
-              (m.kind === 'fisica' ||
-                m.kind === 'magica' ||
-                m.kind === 'texto') &&
-              typeof m.nombre === 'string' &&
-              typeof m.nivel === 'number'
-          )
-          .map((m) => ({
-            kind: m.kind,
-            nombre: m.nombre.slice(0, 80),
-            nivel: Math.min(3, Math.max(1, Math.round(m.nivel))),
-          }))
+      ? normalizeMejoraLista(it.mejoras)
       : undefined;
     out[key] = {
       ...it,
@@ -104,6 +113,7 @@ function normalizeEquipment(value: unknown): CharacterEquipment {
           : max,
       quality,
       mejoras,
+      forjadoEnano: it.forjadoEnano === true,
     };
   }
   return out;
@@ -121,28 +131,19 @@ function normalizePeriferico(value: unknown): PerifericoItem[] {
       typeof v.quality === 'number'
         ? Math.min(5, Math.max(1, Math.round(v.quality)))
         : 1;
-    const mejora =
-      typeof v.mejora === 'object' && v.mejora !== null
-        ? (v.mejora as PerifericoItem['mejora'])
-        : null;
+    const mejorasGuardadas = Array.isArray(v.mejoras)
+      ? normalizeMejoraLista(v.mejoras)
+      : [];
+    const legado = normalizeMejora(v.mejora);
+    const mejoras =
+      Array.isArray(v.mejoras) || !legado ? mejorasGuardadas : [legado];
     out.push({
       id: v.id,
       slot: typeof v.slot === 'string' ? v.slot : '',
       name,
       quality,
-      mejora:
-        mejora &&
-        (mejora.kind === 'fisica' ||
-          mejora.kind === 'magica' ||
-          mejora.kind === 'texto') &&
-        typeof mejora.nombre === 'string' &&
-        typeof mejora.nivel === 'number'
-          ? {
-              kind: mejora.kind,
-              nombre: mejora.nombre.slice(0, 80),
-              nivel: Math.min(3, Math.max(1, Math.round(mejora.nivel))),
-            }
-          : null,
+      mejoras,
+      forjadoEnano: v.forjadoEnano === true,
     });
   }
   return out;
