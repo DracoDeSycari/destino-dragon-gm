@@ -19,6 +19,7 @@ import {
   MATERIAL_TYPES,
   MaterialItem,
   Mission,
+  QUALITY_MAX,
   TOOL_BONUS_OPTIONS,
   TOOL_QUALITY_LIMITS,
   TOOL_TYPES,
@@ -94,11 +95,11 @@ function normalizeEquipment(value: unknown): CharacterEquipment {
   for (const key of EQUIPMENT_KEYS) {
     const it = base[key];
     // Sin validación de rango: el sheet es la fuente (valores crudos),
-    // salvo calidad (1-5) y nivel de mejoras (1-3).
+    // salvo calidad (1-6) y nivel de mejoras (1-3).
     const max = typeof it.max === 'number' ? Math.max(0, Math.round(it.max)) : 0;
     const quality =
       typeof it.quality === 'number'
-        ? Math.min(5, Math.max(0, Math.round(it.quality)))
+        ? Math.min(QUALITY_MAX, Math.max(0, Math.round(it.quality)))
         : undefined;
     const mejoras = Array.isArray(it.mejoras)
       ? normalizeMejoraLista(it.mejoras)
@@ -129,7 +130,7 @@ function normalizePeriferico(value: unknown): PerifericoItem[] {
     if (typeof v.id !== 'string' || v.id === '' || name === '') continue;
     const quality =
       typeof v.quality === 'number'
-        ? Math.min(5, Math.max(1, Math.round(v.quality)))
+        ? Math.min(QUALITY_MAX, Math.max(1, Math.round(v.quality)))
         : 1;
     const mejorasGuardadas = Array.isArray(v.mejoras)
       ? normalizeMejoraLista(v.mejoras)
@@ -207,7 +208,7 @@ function normalizeMaterials(value: unknown): MaterialItem[] {
 
 type SheetNamedLike = { name: unknown };
 
-// Inventario general: ítems libres (nombre + calidad 1-5 + cantidad ≥ 1);
+// Inventario general: ítems libres (nombre + calidad 1-6 + cantidad ≥ 1);
 // se descartan los que quedan sin cantidad y los sin nombre.
 function normalizeGeneral(value: unknown): GeneralItem[] {
   if (!Array.isArray(value)) return [];
@@ -220,7 +221,7 @@ function normalizeGeneral(value: unknown): GeneralItem[] {
     if (name === '') continue;
     const quality =
       typeof v.quality === 'number' && Number.isFinite(v.quality)
-        ? Math.min(5, Math.max(1, Math.round(v.quality)))
+        ? Math.min(QUALITY_MAX, Math.max(1, Math.round(v.quality)))
         : 1;
     const quantity =
       typeof v.quantity === 'number' && Number.isFinite(v.quantity)

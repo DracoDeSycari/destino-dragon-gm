@@ -54,6 +54,7 @@ export const QUALITY_LABELS = [
   'Buena',
   'Excelente',
   'Perfecta',
+  'Legendaria',
 ];
 
 // Costo de aplicar la mejora número N según su nivel (x posición, 1ra, 2da...)

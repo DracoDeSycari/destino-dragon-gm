@@ -8,6 +8,7 @@ export const QUALITY_LABELS = [
   'Buena',
   'Excelente',
   'Perfecta',
+  'Legendaria',
 ] as const;
 
 // Armas: estilos y ejemplos de armas (nombre editable igualmente).

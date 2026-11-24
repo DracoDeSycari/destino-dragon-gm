@@ -29,6 +29,11 @@ export const LEVEL_LIMITS = { min: 1, max: 5 } as const;
 
 export const ATTRIBUTE_LIMITS = { min: 1, max: 5 } as const;
 
+// Calidad de equipo, accesorios, herramientas e ítems generales, y nivel de
+// material. El tope 6 solo se usa para mostrar piezas "Legendaria" (la GM no
+// genera botín por encima de 5).
+export const QUALITY_MAX = 6;
+
 export const RESOURCE_LIMITS = {
   hp: { min: 1, max: 14 },
   effort: { min: 1, max: 15 },
@@ -112,7 +117,7 @@ export const MATERIAL_TYPE_LABELS: Record<MaterialType, string> = {
   cristal_mana: 'Cristal de Mana',
 };
 
-export const MATERIAL_LEVEL_LIMITS = { min: 1, max: 5 } as const;
+export const MATERIAL_LEVEL_LIMITS = { min: 1, max: QUALITY_MAX } as const;
 
 export const MATERIAL_ELEMENTS = [
   'ninguna',
@@ -174,7 +179,7 @@ export const TOOL_TYPE_LABELS: Record<ToolType, string> = {
   sastreria: 'Sastrería',
 };
 
-export const TOOL_QUALITY_LIMITS = { min: 1, max: 5 } as const;
+export const TOOL_QUALITY_LIMITS = { min: 1, max: QUALITY_MAX } as const;
 
 export const TOOL_BONUS_OPTIONS = [0, 5, 10, 15] as const;
 
@@ -185,7 +190,7 @@ export interface ToolItem {
   bonus: number;
 }
 
-// Inventario general: ítems libres con nombre a elección, calidad 1-5 y
+// Inventario general: ítems libres con nombre a elección, calidad 1-6 y
 // cantidad editable con botones (llega a 0 y se elimina).
 export interface GeneralItem {
   id: string;
@@ -194,7 +199,7 @@ export interface GeneralItem {
   quantity: number;
 }
 
-export const GENERAL_QUALITY_LIMITS = { min: 1, max: 5 } as const;
+export const GENERAL_QUALITY_LIMITS = { min: 1, max: QUALITY_MAX } as const;
 
 // Fama de la ficha (publicada por la app Combat): título + bonificador libre
 // (informativo) con nivel 1-3. Espejo EXACTO del shape de Combat.
