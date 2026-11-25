@@ -94,6 +94,10 @@ export const ESPECIALES: CompendioEntry[] = [
     "description": "+1 al Daño o a Resistencia y +1k0 a Coraje a los aliados x nivel. Rango 4 casilleros x nivel"
   },
   {
+    "name": "Atraer",
+    "description": "Atrae al objetivo desde Distancia Corta hasta 1 casillero adyacente al lanzador si no supera una tirada de Resistencia Física a dificultad 15 + 5*nivel"
+  },
+  {
     "name": "Aura",
     "description": "Comparte los beneficios de una pasiva con sus aliados. Rango 4 casilleros x nivel"
   },

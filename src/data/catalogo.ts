@@ -73,6 +73,7 @@ export const CATALOGO: Record<CatalogoSection, string[]> = {
     'Ancestro',
     'Anticipar',
     'Arengar',
+    'Atraer',
     'Aura',
     'Drenar vida',
     'Grito de Guerra',
