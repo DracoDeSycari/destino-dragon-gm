@@ -81,22 +81,35 @@ export const GOLD_RANGES: Record<number, [number, number]> = {
 // Valor base de equipo (sin materiales) por calidad: 5/15/50/200/500
 export const EQUIPMENT_VALUE = [0, 5, 15, 50, 200, 500];
 
-export const WEAPON_STYLES: { label: string; weapons: string[] }[] = [
+export const WEAPON_STYLES: {
+  label: string;
+  weapons: string[];
+  bono: number;
+}[] = [
+  {
+    label: 'Desarmado',
+    bono: 0,
+    weapons: ['Guantes', 'Vendas', 'Nudilleras', 'Brazales', 'Tatuajes'],
+  },
   {
     label: 'Pequeña',
+    bono: 1,
     weapons: ['Cuchillo', 'Daga', 'Puñal', 'Estilete'],
   },
   {
     label: 'Mediana',
+    bono: 2,
     weapons: ['Espada', 'Hacha de mano', 'Garrote', 'Cimitarra', 'Estoque'],
   },
-  { label: 'Larga', weapons: ['Lanza', 'Alabarda', 'Pica'] },
+  { label: 'Larga', bono: 2, weapons: ['Lanza', 'Alabarda', 'Pica'] },
   {
     label: 'Pesada',
+    bono: 3,
     weapons: ['Hacha a dos manos', 'Mazo', 'Martillo de guerra', 'Espadón'],
   },
   {
     label: 'Distancia',
+    bono: 2,
     weapons: ['Arco', 'Ballesta', 'Jabalina', 'Báculo', 'Varita', 'Cetro', 'Arco largo', 'Instrumento'],
   },
 ];

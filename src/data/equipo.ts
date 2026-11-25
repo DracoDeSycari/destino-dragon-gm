@@ -15,6 +15,11 @@ export const QUALITY_LABELS = [
 // El escudo es un arma: bono de daño +1 y RF solo en bloqueo según su tipo.
 export const WEAPON_STYLES = [
   {
+    label: 'Desarmado',
+    bono: 0,
+    weapons: ['Guantes', 'Vendas', 'Nudilleras', 'Brazales', 'Tatuajes'],
+  },
+  {
     label: 'Pequeña',
     bono: 1,
     weapons: ['Cuchillo', 'Daga', 'Puñal', 'Estilete'],

@@ -95,18 +95,13 @@ function buildCatalog(category: RewardCategory): CatalogSection[] {
   switch (category) {
     case 'armas':
       return [
-        ...WEAPON_STYLES.map((style, index) => ({
+        ...WEAPON_STYLES.map((style) => ({
           icon: 'armas' as RewardCategory,
           title: `Armas ${style.label}`,
           entries: [
             {
               name: style.weapons.join(' · '),
-              detail:
-                index === 0
-                  ? 'Bono de Daño base +1'
-                  : index === 3
-                    ? 'Bono de Daño base +3'
-                    : 'Bono de Daño base +2',
+              detail: `Bono de Daño base +${style.bono}`,
             },
           ],
         })),
