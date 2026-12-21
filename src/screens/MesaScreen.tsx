@@ -1,7 +1,14 @@
 // Mesa activa: personajes publicados en vivo (RTDB). La ficha del jugador se
 // actualiza sola, así que acá solo se muestra el estado de sincronización.
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import {
   getNombreMesa,
@@ -32,10 +39,19 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
   const [conectado, setConectado] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const [xpTotal, setXpTotal] = useState<number | null>(null);
-  const [xpCantidad, setXpCantidad] = useState(2);
+  const [xpCantidad, setXpCantidad] = useState(4);
+  const [xpCustomActivo, setXpCustomActivo] = useState(false);
+  const [xpCustomTexto, setXpCustomTexto] = useState('');
   const [otorgandoXp, setOtorgandoXp] = useState(false);
   const copiadoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mounted = useRef(true);
+
+  const xpPersonalizada = Number.parseInt(xpCustomTexto, 10);
+  const xpCantidadEfectiva = xpCustomActivo
+    ? Number.isFinite(xpPersonalizada) && xpPersonalizada > 0
+      ? xpPersonalizada
+      : 0
+    : xpCantidad;
 
   const copiarCodigo = () => {
     void Clipboard.setStringAsync(codigo).then(() => {
@@ -103,8 +119,29 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
     });
   }, [codigo]);
 
+  const elegirPreset = (n: number) => {
+    if (!xpCustomActivo && xpCantidad === n) {
+      setXpCantidad(0);
+      return;
+    }
+    setXpCustomActivo(false);
+    setXpCustomTexto('');
+    setXpCantidad(n);
+  };
+
+  const toggleCustom = () => {
+    if (xpCustomActivo) {
+      setXpCustomActivo(false);
+      setXpCustomTexto('');
+      return;
+    }
+    setXpCantidad(0);
+    setXpCustomActivo(true);
+  };
+
   const handleOtorgarXp = () => {
-    const cantidad = xpCantidad;
+    const cantidad = xpCantidadEfectiva;
+    if (cantidad <= 0) return;
     const publicados = personajes.length;
     confirmAlert(
       'Otorgar XP',
@@ -147,8 +184,8 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
         Otorgás XP a toda la mesa; cada jugador la recibe en su ficha.
       </Text>
       <View style={styles.xpChips}>
-        {[2, 4, 6].map((n) => {
-          const seleccionado = xpCantidad === n;
+        {[4, 6].map((n) => {
+          const seleccionado = !xpCustomActivo && xpCantidad === n;
           return (
             <Pressable
               key={n}
@@ -157,7 +194,7 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
                 seleccionado && styles.xpChipActivo,
                 pressed && !seleccionado && styles.pressed,
               ]}
-              onPress={() => setXpCantidad((cur) => (cur === n ? 0 : n))}
+              onPress={() => elegirPreset(n)}
               accessibilityLabel={`Otorgar ${n} XP por otorgamiento`}
               accessibilityState={{ selected: seleccionado }}
             >
@@ -174,23 +211,57 @@ export default function MesaScreen({ navigation, route }: MesaScreenProps) {
         })}
         <Pressable
           style={({ pressed }) => [
+            styles.xpChip,
+            xpCustomActivo && styles.xpChipActivo,
+            pressed && !xpCustomActivo && styles.pressed,
+          ]}
+          onPress={toggleCustom}
+          accessibilityLabel="Otorgar una cantidad personalizada de XP"
+          accessibilityState={{ selected: xpCustomActivo }}
+        >
+          <Text
+            style={[
+              styles.xpChipText,
+              xpCustomActivo && styles.xpChipTextActivo,
+            ]}
+          >
+            +N
+          </Text>
+        </Pressable>
+        <Pressable
+          style={({ pressed }) => [
             styles.xpOtorgar,
             pressed && styles.pressed,
           ]}
           onPress={handleOtorgarXp}
-          disabled={xpCantidad === 0 || otorgandoXp}
+          disabled={xpCantidadEfectiva === 0 || otorgandoXp}
           accessibilityLabel="Otorgar la XP seleccionada a toda la mesa"
         >
           <Text
             style={[
               styles.xpOtorgarText,
-              (xpCantidad === 0 || otorgandoXp) && styles.xpOtorgarTextoOff,
+              (xpCantidadEfectiva === 0 || otorgandoXp) &&
+                styles.xpOtorgarTextoOff,
             ]}
           >
             {otorgandoXp ? 'Otorgando…' : 'Otorgar'}
           </Text>
         </Pressable>
       </View>
+      {xpCustomActivo && (
+        <TextInput
+          style={styles.xpCustomInput}
+          value={xpCustomTexto}
+          onChangeText={(text) => setXpCustomTexto(text.replace(/[^0-9]/g, ''))}
+          keyboardType="number-pad"
+          inputMode="numeric"
+          placeholder="Cantidad de XP"
+          placeholderTextColor="#7d8a9b"
+          maxLength={4}
+          autoFocus
+          accessibilityLabel="Cantidad de XP personalizada"
+        />
+      )}
     </View>
   );
 
@@ -425,6 +496,18 @@ const styles = StyleSheet.create({
   },
   xpOtorgarTextoOff: {
     opacity: 0.5,
+  },
+  xpCustomInput: {
+    marginTop: 8,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#c7d2e1',
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#2c3e50',
   },
   pressed: {
     opacity: 0.6,
