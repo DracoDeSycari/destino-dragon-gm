@@ -43,3 +43,6 @@ yarn-error.*
 
 # builds
 /dist
+
+# Estado interno del orquestador de planes (no es codigo)
+.omo/
